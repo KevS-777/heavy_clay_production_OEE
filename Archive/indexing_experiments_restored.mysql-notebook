@@ -1,0 +1,2567 @@
+{
+    "type": "MySQLNotebook",
+    "version": "1.0",
+    "caption": "DB Notebook",
+    "content": "USE heavy_clay_manufacturing_db;\nSHOW INDEX FROM program_initiative;\nSHOW INDEX FROM stop_category;\nSHOW INDEX FROM oee_production_day;\nSHOW INDEX FROM downtime_event;\nEXPLAIN ANALYZE\nSELECT e.event_date, e.product_code, e.stop_location,\n       c.stop_group, c.stop_reason_code, e.stop_duration_min\nFROM downtime_event AS e IGNORE INDEX (ix_event_initiative_date_type_duration)\nJOIN program_initiative AS p ON p.initiative_id = e.initiative_id\nJOIN stop_category AS c ON c.stop_category_id = e.stop_category_id\nWHERE p.intervention_stage = 'Post-Intervention'\n  AND e.event_date >= '2026-03-01'\n  AND e.event_date < '2026-04-01'\n  AND e.stop_type = 'Unplanned'\nORDER BY e.stop_duration_min DESC\nLIMIT 10;\nCREATE INDEX ix_event_initiative_date_type_duration\nON downtime_event (initiative_id, event_date, stop_type, stop_duration_min);\nEXPLAIN ANALYZE\nSELECT e.event_date, e.product_code, e.stop_location,\n       c.stop_group, c.stop_reason_code, e.stop_duration_min\nFROM downtime_event AS e\nJOIN program_initiative AS p ON p.initiative_id = e.initiative_id\nJOIN stop_category AS c ON c.stop_category_id = e.stop_category_id\nWHERE p.intervention_stage = 'Post-Intervention'\n  AND e.event_date >= '2026-03-01'\n  AND e.event_date < '2026-04-01'\n  AND e.stop_type = 'Unplanned'\nORDER BY e.stop_duration_min DESC\nLIMIT 10;\nEXPLAIN\nWITH daily_downtime AS (\n    SELECT initiative_id, event_date,\n           COUNT(*) AS event_count,\n           SUM(stop_duration_min) AS downtime_min\n    FROM downtime_event\n    GROUP BY initiative_id, event_date\n), ranked_days AS (\n    SELECT o.oee_id, p.intervention_stage, o.shift_date, o.oee,\n           COALESCE(d.event_count, 0) AS event_count,\n           COALESCE(d.downtime_min, 0) AS downtime_min,\n           ROW_NUMBER() OVER (\n               PARTITION BY p.intervention_stage ORDER BY o.oee ASC, o.shift_date\n           ) AS low_rank,\n           ROW_NUMBER() OVER (\n               PARTITION BY p.intervention_stage ORDER BY o.oee DESC, o.shift_date\n           ) AS high_rank\n    FROM oee_production_day AS o\n    JOIN program_initiative AS p ON p.initiative_id = o.initiative_id\n    LEFT JOIN daily_downtime AS d\n      ON d.initiative_id = o.initiative_id\n     AND d.event_date = o.shift_date\n)\nSELECT intervention_stage, 'Lowest OEE' AS performance_band,\n       shift_date, oee, event_count, ROUND(downtime_min, 1) AS downtime_min\nFROM ranked_days\nWHERE low_rank <= 3\nUNION ALL\nSELECT intervention_stage, 'Highest OEE',\n       shift_date, oee, event_count, ROUND(downtime_min, 1)\nFROM ranked_days\nWHERE high_rank <= 3\nORDER BY intervention_stage, performance_band, oee;\nEXPLAIN ANALYZE\nWITH daily_downtime AS (\n    SELECT initiative_id, event_date,\n           COUNT(*) AS event_count,\n           SUM(stop_duration_min) AS downtime_min\n    FROM downtime_event IGNORE INDEX (ix_event_initiative_date_type_duration)\n    GROUP BY initiative_id, event_date\n), ranked_days AS (\n    SELECT o.oee_id, p.intervention_stage, o.shift_date, o.oee,\n           COALESCE(d.event_count, 0) AS event_count,\n           COALESCE(d.downtime_min, 0) AS downtime_min,\n           ROW_NUMBER() OVER (\n               PARTITION BY p.intervention_stage ORDER BY o.oee ASC, o.shift_date\n           ) AS low_rank,\n           ROW_NUMBER() OVER (\n               PARTITION BY p.intervention_stage ORDER BY o.oee DESC, o.shift_date\n           ) AS high_rank\n    FROM oee_production_day AS o\n    JOIN program_initiative AS p ON p.initiative_id = o.initiative_id\n    LEFT JOIN daily_downtime AS d\n      ON d.initiative_id = o.initiative_id\n     AND d.event_date = o.shift_date\n)\nSELECT intervention_stage, 'Lowest OEE' AS performance_band,\n       shift_date, oee, event_count, ROUND(downtime_min, 1) AS downtime_min\nFROM ranked_days\nWHERE low_rank <= 3\nUNION ALL\nSELECT intervention_stage, 'Highest OEE',\n       shift_date, oee, event_count, ROUND(downtime_min, 1)\nFROM ranked_days\nWHERE high_rank <= 3\nORDER BY intervention_stage, performance_band, oee;\nEXPLAIN ANALYZE\nWITH daily_downtime AS (\n    SELECT initiative_id, event_date,\n           COUNT(*) AS event_count,\n           SUM(stop_duration_min) AS downtime_min\n    FROM downtime_event \n    GROUP BY initiative_id, event_date\n), ranked_days AS (\n    SELECT o.oee_id, p.intervention_stage, o.shift_date, o.oee,\n           COALESCE(d.event_count, 0) AS event_count,\n           COALESCE(d.downtime_min, 0) AS downtime_min,\n           ROW_NUMBER() OVER (\n               PARTITION BY p.intervention_stage ORDER BY o.oee ASC, o.shift_date\n           ) AS low_rank,\n           ROW_NUMBER() OVER (\n               PARTITION BY p.intervention_stage ORDER BY o.oee DESC, o.shift_date\n           ) AS high_rank\n    FROM oee_production_day AS o\n    JOIN program_initiative AS p ON p.initiative_id = o.initiative_id\n    LEFT JOIN daily_downtime AS d\n      ON d.initiative_id = o.initiative_id\n     AND d.event_date = o.shift_date\n)\nSELECT intervention_stage, 'Lowest OEE' AS performance_band,\n       shift_date, oee, event_count, ROUND(downtime_min, 1) AS downtime_min\nFROM ranked_days\nWHERE low_rank <= 3\nUNION ALL\nSELECT intervention_stage, 'Highest OEE',\n       shift_date, oee, event_count, ROUND(downtime_min, 1)\nFROM ranked_days\nWHERE high_rank <= 3\nORDER BY intervention_stage, performance_band, oee;\nEXPLAIN\nWITH top_events AS (\n    SELECT\n        e.downtime_id,\n        e.event_date,\n        e.product_code,\n        e.stop_location,\n        e.stop_category_id,\n        e.stop_duration_min\n    FROM downtime_event AS e\n    JOIN program_initiative AS p\n      ON p.initiative_id = e.initiative_id\n    WHERE p.intervention_stage = 'Post-Intervention'\n      AND e.event_date >= '2026-03-01'\n      AND e.event_date <  '2026-04-01'\n      AND e.stop_type = 'Unplanned'\n    ORDER BY e.stop_duration_min DESC, e.downtime_id\n    LIMIT 10\n)\nSELECT\n    t.event_date,\n    t.product_code,\n    t.stop_location,\n    c.stop_group,\n    c.stop_reason_code,\n    t.stop_duration_min\nFROM top_events AS t\nJOIN stop_category AS c\n  ON c.stop_category_id = t.stop_category_id\nORDER BY t.stop_duration_min DESC, t.downtime_id;\nEXPLAIN ANALYZE\nWITH top_events AS (\n    SELECT\n        e.downtime_id,\n        e.event_date,\n        e.product_code,\n        e.stop_location,\n        e.stop_category_id,\n        e.stop_duration_min\n    FROM downtime_event AS e\n    JOIN program_initiative AS p\n      ON p.initiative_id = e.initiative_id\n    WHERE p.intervention_stage = 'Post-Intervention'\n      AND e.event_date >= '2026-03-01'\n      AND e.event_date <  '2026-04-01'\n      AND e.stop_type = 'Unplanned'\n    ORDER BY e.stop_duration_min DESC, e.downtime_id\n    LIMIT 10\n)\nSELECT\n    t.event_date,\n    t.product_code,\n    t.stop_location,\n    c.stop_group,\n    c.stop_reason_code,\n    t.stop_duration_min\nFROM top_events AS t\nJOIN stop_category AS c\n  ON c.stop_category_id = t.stop_category_id\nORDER BY t.stop_duration_min DESC, t.downtime_id;\n",
+    "options": {},
+    "viewState": {
+        "cursorState": [
+            {
+                "inSelectionMode": false,
+                "selectionStart": {
+                    "lineNumber": 191,
+                    "column": 1
+                },
+                "position": {
+                    "lineNumber": 191,
+                    "column": 1
+                }
+            }
+        ],
+        "viewState": {
+            "scrollLeft": 0,
+            "firstPosition": {
+                "lineNumber": 26,
+                "column": 1
+            },
+            "firstPositionDeltaTop": -8
+        },
+        "contributionsState": {
+            "editor.contrib.folding": {},
+            "editor.contrib.wordHighlighter": false
+        }
+    },
+    "contexts": [
+        {
+            "state": {
+                "start": 1,
+                "end": 1,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "36e9ada4-a8e2-4d0b-8c84-44ec777381f3",
+                            "content": "OK, 0 records retrieved in 3.367ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 32
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 2,
+                "end": 5,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "2dd59a70-c659-4ff8-e114-2693ab58bd69",
+                        "2020771b-8198-4705-d9c0-53c4cf84edbb",
+                        "6d69a0ea-9a15-4726-b053-33916de6b6de",
+                        "d0e05689-092a-43e6-bb80-c54494c4839b"
+                    ]
+                },
+                "currentHeight": 36,
+                "currentSet": 4,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 35
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 35,
+                            "length": 31
+                        },
+                        "contentStart": 36,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 66,
+                            "length": 36
+                        },
+                        "contentStart": 67,
+                        "state": 0
+                    },
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 102,
+                            "length": 32
+                        },
+                        "contentStart": 103,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "ba1bbf11-22b2-4296-f341-7948990e22d6",
+                    "resultId": "2dd59a70-c659-4ff8-e114-2693ab58bd69",
+                    "rows": [
+                        {
+                            "0": "program_initiative",
+                            "1": 0,
+                            "2": "PRIMARY",
+                            "3": 1,
+                            "4": "initiative_id",
+                            "5": "A",
+                            "6": 2,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "program_initiative",
+                            "1": 0,
+                            "2": "program_name",
+                            "3": 1,
+                            "4": "program_name",
+                            "5": "A",
+                            "6": 1,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "program_initiative",
+                            "1": 0,
+                            "2": "program_name",
+                            "3": 2,
+                            "4": "intervention_stage",
+                            "5": "A",
+                            "6": 2,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Table",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Non_unique",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Key_name",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Seq_in_index",
+                            "field": "3",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Column_name",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Collation",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Cardinality",
+                            "field": "6",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Sub_part",
+                            "field": "7",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Packed",
+                            "field": "8",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Null",
+                            "field": "9",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_type",
+                            "field": "10",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Comment",
+                            "field": "11",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_comment",
+                            "field": "12",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Visible",
+                            "field": "13",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Expression",
+                            "field": "14",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 3 records retrieved in 2.66ms"
+                    },
+                    "totalRowCount": 3,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "SHOW INDEX FROM program_initiative",
+                    "updatable": false
+                },
+                {
+                    "tabId": "ba1bbf11-22b2-4296-f341-7948990e22d6",
+                    "resultId": "2020771b-8198-4705-d9c0-53c4cf84edbb",
+                    "rows": [
+                        {
+                            "0": "stop_category",
+                            "1": 0,
+                            "2": "PRIMARY",
+                            "3": 1,
+                            "4": "stop_category_id",
+                            "5": "A",
+                            "6": 25,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "stop_category",
+                            "1": 0,
+                            "2": "stop_group",
+                            "3": 1,
+                            "4": "stop_group",
+                            "5": "A",
+                            "6": 4,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "stop_category",
+                            "1": 0,
+                            "2": "stop_group",
+                            "3": 2,
+                            "4": "stop_reason_code",
+                            "5": "A",
+                            "6": 25,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Table",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Non_unique",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Key_name",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Seq_in_index",
+                            "field": "3",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Column_name",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Collation",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Cardinality",
+                            "field": "6",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Sub_part",
+                            "field": "7",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Packed",
+                            "field": "8",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Null",
+                            "field": "9",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_type",
+                            "field": "10",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Comment",
+                            "field": "11",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_comment",
+                            "field": "12",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Visible",
+                            "field": "13",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Expression",
+                            "field": "14",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 3 records retrieved in 3.194ms"
+                    },
+                    "totalRowCount": 3,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 1,
+                    "sql": "\nSHOW INDEX FROM stop_category",
+                    "updatable": false
+                },
+                {
+                    "tabId": "ba1bbf11-22b2-4296-f341-7948990e22d6",
+                    "resultId": "6d69a0ea-9a15-4726-b053-33916de6b6de",
+                    "rows": [
+                        {
+                            "0": "oee_production_day",
+                            "1": 0,
+                            "2": "PRIMARY",
+                            "3": 1,
+                            "4": "oee_id",
+                            "5": "A",
+                            "6": 105,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "oee_production_day",
+                            "1": 0,
+                            "2": "initiative_id",
+                            "3": 1,
+                            "4": "initiative_id",
+                            "5": "A",
+                            "6": 2,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "oee_production_day",
+                            "1": 0,
+                            "2": "initiative_id",
+                            "3": 2,
+                            "4": "shift_date",
+                            "5": "A",
+                            "6": 105,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Table",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Non_unique",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Key_name",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Seq_in_index",
+                            "field": "3",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Column_name",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Collation",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Cardinality",
+                            "field": "6",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Sub_part",
+                            "field": "7",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Packed",
+                            "field": "8",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Null",
+                            "field": "9",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_type",
+                            "field": "10",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Comment",
+                            "field": "11",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_comment",
+                            "field": "12",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Visible",
+                            "field": "13",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Expression",
+                            "field": "14",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 3 records retrieved in 2.534ms"
+                    },
+                    "totalRowCount": 3,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 2,
+                    "sql": "\nSHOW INDEX FROM oee_production_day",
+                    "updatable": false
+                },
+                {
+                    "tabId": "ba1bbf11-22b2-4296-f341-7948990e22d6",
+                    "resultId": "d0e05689-092a-43e6-bb80-c54494c4839b",
+                    "rows": [
+                        {
+                            "0": "downtime_event",
+                            "1": 0,
+                            "2": "PRIMARY",
+                            "3": 1,
+                            "4": "downtime_id",
+                            "5": "A",
+                            "6": 1175,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "downtime_event",
+                            "1": 1,
+                            "2": "fk_downtime_category",
+                            "3": 1,
+                            "4": "stop_category_id",
+                            "5": "A",
+                            "6": 25,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "downtime_event",
+                            "1": 1,
+                            "2": "fk_downtime_oee",
+                            "3": 1,
+                            "4": "oee_id",
+                            "5": "A",
+                            "6": 106,
+                            "7": null,
+                            "8": null,
+                            "9": "YES",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        },
+                        {
+                            "0": "downtime_event",
+                            "1": 1,
+                            "2": "fk_downtime_initiative",
+                            "3": 1,
+                            "4": "initiative_id",
+                            "5": "A",
+                            "6": 2,
+                            "7": null,
+                            "8": null,
+                            "9": "",
+                            "10": "BTREE",
+                            "11": "",
+                            "12": "",
+                            "13": "YES",
+                            "14": null
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "Table",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Non_unique",
+                            "field": "1",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Key_name",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Seq_in_index",
+                            "field": "3",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Column_name",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Collation",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Cardinality",
+                            "field": "6",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Sub_part",
+                            "field": "7",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Packed",
+                            "field": "8",
+                            "dataType": {
+                                "type": 0
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Null",
+                            "field": "9",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_type",
+                            "field": "10",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Comment",
+                            "field": "11",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Index_comment",
+                            "field": "12",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Visible",
+                            "field": "13",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Expression",
+                            "field": "14",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 4 records retrieved in 1.839ms"
+                    },
+                    "totalRowCount": 4,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 3,
+                    "sql": "\nSHOW INDEX FROM downtime_event",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 6,
+                "end": 17,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "bef86ca0-fd41-41af-ec4d-cb8d267e8418"
+                    ]
+                },
+                "currentHeight": 36,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 536
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "ba1bbf11-22b2-4296-f341-7948990e22d6",
+                    "resultId": "bef86ca0-fd41-41af-ec4d-cb8d267e8418",
+                    "rows": [
+                        {
+                            "0": "-> Limit: 10 row(s)  (cost=301.39 rows=10) (actual time=1.945..1.992 rows=10 loops=1)\n    -> Nested loop inner join  (cost=301.39 rows=588) (actual time=1.944..1.991 rows=10 loops=1)\n        -> Nested loop inner join  (cost=241.01 rows=588) (actual time=1.902..1.915 rows=10 loops=1)\n            -> Sort: e.stop_duration_min DESC  (cost=120.25 rows=1175) (actual time=1.804..1.807 rows=10 loops=1)\n                -> Filter: ((e.stop_type = 'Unplanned') and (e.event_date >= DATE'2026-03-01') and (e.event_date < DATE'2026-04-01'))  (cost=120.25 rows=1175) (actual time=1.144..1.523 rows=225 loops=1)\n                    -> Table scan on e  (cost=120.25 rows=1175) (actual time=0.259..1.184 rows=1175 loops=1)\n            -> Filter: (p.intervention_stage = 'Post-Intervention')  (cost=0.25 rows=0.5) (actual time=0.010..0.010 rows=1 loops=10)\n                -> Single-row index lookup on p using PRIMARY (initiative_id=e.initiative_id)  (cost=0.25 rows=1) (actual time=0.010..0.010 rows=1 loops=10)\n        -> Single-row index lookup on c using PRIMARY (stop_category_id=e.stop_category_id)  (cost=0.27 rows=1) (actual time=0.007..0.007 rows=1 loops=10)\n"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "EXPLAIN",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 1 record retrieved in 4.207ms"
+                    },
+                    "totalRowCount": 1,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "EXPLAIN ANALYZE\nSELECT e.event_date, e.product_code, e.stop_location,\n       c.stop_group, c.stop_reason_code, e.stop_duration_min\nFROM downtime_event AS e IGNORE INDEX (ix_event_initiative_date_type_duration)\nJOIN program_initiative AS p ON p.initiative_id = e.initiative_id\nJOIN stop_category AS c ON c.stop_category_id = e.stop_category_id\nWHERE p.intervention_stage = 'Post-Intervention'\n  AND e.event_date >= '2026-03-01'\n  AND e.event_date < '2026-04-01'\n  AND e.stop_type = 'Unplanned'\nORDER BY e.stop_duration_min DESC\nLIMIT 10",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 18,
+                "end": 19,
+                "language": "mysql",
+                "result": {
+                    "type": "text",
+                    "text": [
+                        {
+                            "type": 2,
+                            "index": 0,
+                            "resultId": "b147a018-e6e5-4ce2-f2f0-3b50b5372a55",
+                            "content": "OK, 0 records retrieved in 42.028ms"
+                        }
+                    ]
+                },
+                "currentHeight": 28,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 128
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        },
+        {
+            "state": {
+                "start": 20,
+                "end": 31,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "c151c3b7-6a56-4da8-cf4d-9f842b07d48e"
+                    ]
+                },
+                "currentHeight": 342,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 482
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "ba1bbf11-22b2-4296-f341-7948990e22d6",
+                    "resultId": "c151c3b7-6a56-4da8-cf4d-9f842b07d48e",
+                    "rows": [
+                        {
+                            "0": "-> Limit: 10 row(s)  (actual time=1.210..1.213 rows=10 loops=1)\n    -> Sort: e.stop_duration_min DESC, limit input to 10 row(s) per chunk  (actual time=1.209..1.211 rows=10 loops=1)\n        -> Stream results  (cost=5357.64 rows=588) (actual time=0.396..1.114 rows=225 loops=1)\n            -> Nested loop inner join  (cost=5357.64 rows=588) (actual time=0.390..0.959 rows=225 loops=1)\n                -> Nested loop inner join  (cost=5297.26 rows=588) (actual time=0.385..0.746 rows=225 loops=1)\n                    -> Filter: (p.intervention_stage = 'Post-Intervention')  (cost=0.45 rows=1) (actual time=0.030..0.032 rows=1 loops=1)\n                        -> Covering index scan on p using program_name  (cost=0.45 rows=2) (actual time=0.026..0.027 rows=2 loops=1)\n                    -> Index lookup on e using ix_event_initiative_date_type_duration (initiative_id=p.initiative_id), with index condition: ((e.stop_type = 'Unplanned') and (e.event_date >= DATE'2026-03-01') and (e.event_date < DATE'2026-04-01'))  (cost=8.90 rows=588) (actual time=0.354..0.697 rows=225 loops=1)\n                -> Single-row index lookup on c using PRIMARY (stop_category_id=e.stop_category_id)  (cost=0.27 rows=1) (actual time=0.001..0.001 rows=1 loops=225)\n"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "EXPLAIN",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 1 record retrieved in 2.322ms"
+                    },
+                    "totalRowCount": 1,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "EXPLAIN ANALYZE\nSELECT e.event_date, e.product_code, e.stop_location,\n       c.stop_group, c.stop_reason_code, e.stop_duration_min\nFROM downtime_event AS e\nJOIN program_initiative AS p ON p.initiative_id = e.initiative_id\nJOIN stop_category AS c ON c.stop_category_id = e.stop_category_id\nWHERE p.intervention_stage = 'Post-Intervention'\n  AND e.event_date >= '2026-03-01'\n  AND e.event_date < '2026-04-01'\n  AND e.stop_type = 'Unplanned'\nORDER BY e.stop_duration_min DESC\nLIMIT 10",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 32,
+                "end": 64,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "6a43100a-5c95-44e5-875b-54328421e4d6"
+                    ]
+                },
+                "currentHeight": 36,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 1287
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "ba1bbf11-22b2-4296-f341-7948990e22d6",
+                    "resultId": "6a43100a-5c95-44e5-875b-54328421e4d6",
+                    "rows": [
+                        {
+                            "0": 1,
+                            "1": "PRIMARY",
+                            "2": "<derived2>",
+                            "3": null,
+                            "4": "ALL",
+                            "5": null,
+                            "6": null,
+                            "7": null,
+                            "8": null,
+                            "9": 1233,
+                            "10": 33.33,
+                            "11": "Using where"
+                        },
+                        {
+                            "0": 2,
+                            "1": "DERIVED",
+                            "2": "o",
+                            "3": null,
+                            "4": "ALL",
+                            "5": "initiative_id",
+                            "6": null,
+                            "7": null,
+                            "8": null,
+                            "9": 105,
+                            "10": 100,
+                            "11": "Using temporary; Using filesort"
+                        },
+                        {
+                            "0": 2,
+                            "1": "DERIVED",
+                            "2": "p",
+                            "3": null,
+                            "4": "eq_ref",
+                            "5": "PRIMARY",
+                            "6": "PRIMARY",
+                            "7": "4",
+                            "8": "heavy_clay_manufacturing_db.o.initiative_id",
+                            "9": 1,
+                            "10": 100,
+                            "11": null
+                        },
+                        {
+                            "0": 2,
+                            "1": "DERIVED",
+                            "2": "<derived3>",
+                            "3": null,
+                            "4": "ref",
+                            "5": "<auto_key0>",
+                            "6": "<auto_key0>",
+                            "7": "7",
+                            "8": "heavy_clay_manufacturing_db.o.initiative_id,heavy_clay_manufacturing_db.o.shift_date",
+                            "9": 11,
+                            "10": 100,
+                            "11": null
+                        },
+                        {
+                            "0": 3,
+                            "1": "DERIVED",
+                            "2": "downtime_event",
+                            "3": null,
+                            "4": "index",
+                            "5": "ix_event_initiative_date_type_duration",
+                            "6": "ix_event_initiative_date_type_duration",
+                            "7": "216",
+                            "8": null,
+                            "9": 1175,
+                            "10": 100,
+                            "11": "Using index"
+                        },
+                        {
+                            "0": 4,
+                            "1": "UNION",
+                            "2": "<derived2>",
+                            "3": null,
+                            "4": "ALL",
+                            "5": null,
+                            "6": null,
+                            "7": null,
+                            "8": null,
+                            "9": 1233,
+                            "10": 33.33,
+                            "11": "Using where"
+                        },
+                        {
+                            "0": 7,
+                            "1": "UNION RESULT",
+                            "2": "<union1,4>",
+                            "3": null,
+                            "4": "ALL",
+                            "5": null,
+                            "6": null,
+                            "7": null,
+                            "8": null,
+                            "9": null,
+                            "10": null,
+                            "11": "Using temporary; Using filesort"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 1,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 3,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "BOOL",
+                                    "BOOLEAN",
+                                    "INT1"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "select_type",
+                            "field": "1",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "table",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "partitions",
+                            "field": "3",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "type",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "possible_keys",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "key",
+                            "field": "6",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "key_len",
+                            "field": "7",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "ref",
+                            "field": "8",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "rows",
+                            "field": "9",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "filtered",
+                            "field": "10",
+                            "dataType": {
+                                "type": 9,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 53,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrZero",
+                                "synonyms": [
+                                    "FLOAT8"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Extra",
+                            "field": "11",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 7 records retrieved in 2.135ms"
+                    },
+                    "totalRowCount": 7,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "EXPLAIN\nWITH daily_downtime AS (\n    SELECT initiative_id, event_date,\n           COUNT(*) AS event_count,\n           SUM(stop_duration_min) AS downtime_min\n    FROM downtime_event\n    GROUP BY initiative_id, event_date\n), ranked_days AS (\n    SELECT o.oee_id, p.intervention_stage, o.shift_date, o.oee,\n           COALESCE(d.event_count, 0) AS event_count,\n           COALESCE(d.downtime_min, 0) AS downtime_min,\n           ROW_NUMBER() OVER (\n               PARTITION BY p.intervention_stage ORDER BY o.oee ASC, o.shift_date\n           ) AS low_rank,\n           ROW_NUMBER() OVER (\n               PARTITION BY p.intervention_stage ORDER BY o.oee DESC, o.shift_date\n           ) AS high_rank\n    FROM oee_production_day AS o\n    JOIN program_initiative AS p ON p.initiative_id = o.initiative_id\n    LEFT JOIN daily_downtime AS d\n      ON d.initiative_id = o.initiative_id\n     AND d.event_date = o.shift_date\n)\nSELECT intervention_stage, 'Lowest OEE' AS performance_band,\n       shift_date, oee, event_count, ROUND(downtime_min, 1) AS downtime_min\nFROM ranked_days\nWHERE low_rank <= 3\nUNION ALL\nSELECT intervention_stage, 'Highest OEE',\n       shift_date, oee, event_count, ROUND(downtime_min, 1)\nFROM ranked_days\nWHERE high_rank <= 3\nORDER BY intervention_stage, performance_band, oee",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 65,
+                "end": 97,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "1610c485-ca87-4489-eb5d-57e802f3c08e"
+                    ]
+                },
+                "currentHeight": 36,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 1349
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "ba1bbf11-22b2-4296-f341-7948990e22d6",
+                    "resultId": "1610c485-ca87-4489-eb5d-57e802f3c08e",
+                    "rows": [
+                        {
+                            "0": "-> Sort: intervention_stage, performance_band, oee  (cost=1255.42..1255.42 rows=822) (actual time=5.121..5.123 rows=12 loops=1)\n    -> Table scan on <union temporary>  (cost=364.63..377.38 rows=822) (actual time=5.084..5.087 rows=12 loops=1)\n        -> Union all materialize  (cost=364.62..364.62 rows=822) (actual time=5.083..5.083 rows=12 loops=1)\n            -> Filter: (ranked_days.low_rank <= 3)  (cost=0.34..141.21 rows=411) (actual time=4.740..4.762 rows=6 loops=1)\n                -> Table scan on ranked_days  (cost=2.50..2.50 rows=0) (actual time=4.725..4.752 rows=105 loops=1)\n                    -> Materialize CTE ranked_days if needed  (cost=0.00..0.00 rows=0) (actual time=4.724..4.724 rows=105 loops=1)\n                        -> Window aggregate: row_number() OVER (PARTITION BY p.intervention_stage ORDER BY o.oee desc,o.shift_date )   (actual time=4.217..4.328 rows=105 loops=1)\n                            -> Sort: p.intervention_stage, o.oee DESC, o.shift_date  (actual time=4.213..4.230 rows=105 loops=1)\n                                -> Table scan on <temporary>  (cost=2.50..2.50 rows=0) (actual time=4.105..4.131 rows=105 loops=1)\n                                    -> Temporary table  (cost=0.00..0.00 rows=0) (actual time=4.104..4.104 rows=105 loops=1)\n                                        -> Window aggregate: row_number() OVER (PARTITION BY p.intervention_stage ORDER BY o.oee,o.shift_date )   (actual time=3.952..4.063 rows=105 loops=1)\n                                            -> Sort: p.intervention_stage, o.oee, o.shift_date  (actual time=3.946..3.962 rows=105 loops=1)\n                                                -> Stream results  (cost=355.94 rows=0) (actual time=3.399..3.777 rows=105 loops=1)\n                                                    -> Nested loop left join  (cost=355.94 rows=0) (actual time=3.387..3.693 rows=105 loops=1)\n                                                        -> Nested loop inner join  (cost=47.50 rows=105) (actual time=0.229..0.334 rows=105 loops=1)\n                                                            -> Table scan on o  (cost=10.75 rows=105) (actual time=0.155..0.185 rows=105 loops=1)\n                                                            -> Single-row index lookup on p using PRIMARY (initiative_id=o.initiative_id)  (cost=0.25 rows=1) (actual time=0.001..0.001 rows=1 loops=105)\n                                                        -> Index lookup on d using <auto_key0> (initiative_id=o.initiative_id, event_date=o.shift_date)  (actual time=0.031..0.032 rows=1 loops=105)\n                                                            -> Materialize CTE daily_downtime if needed  (cost=0.00..0.00 rows=0) (actual time=3.149..3.149 rows=107 loops=1)\n                                                                -> Table scan on <temporary>  (actual time=2.608..2.625 rows=107 loops=1)\n                                                                    -> Aggregate using temporary table  (actual time=2.607..2.607 rows=107 loops=1)\n                                                                        -> Table scan on downtime_event  (cost=120.25 rows=1175) (actual time=0.104..1.002 rows=1175 loops=1)\n            -> Filter: (ranked_days.high_rank <= 3)  (cost=0.34..141.21 rows=411) (actual time=0.006..0.039 rows=6 loops=1)\n                -> Table scan on ranked_days  (cost=2.50..2.50 rows=0) (actual time=0.005..0.031 rows=105 loops=1)\n                    -> Materialize CTE ranked_days if needed (query plan printed elsewhere)  (cost=0.00..0.00 rows=0) (never executed)\n"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "EXPLAIN",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 1 record retrieved in 9.041ms"
+                    },
+                    "totalRowCount": 1,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "EXPLAIN ANALYZE\nWITH daily_downtime AS (\n    SELECT initiative_id, event_date,\n           COUNT(*) AS event_count,\n           SUM(stop_duration_min) AS downtime_min\n    FROM downtime_event IGNORE INDEX (ix_event_initiative_date_type_duration)\n    GROUP BY initiative_id, event_date\n), ranked_days AS (\n    SELECT o.oee_id, p.intervention_stage, o.shift_date, o.oee,\n           COALESCE(d.event_count, 0) AS event_count,\n           COALESCE(d.downtime_min, 0) AS downtime_min,\n           ROW_NUMBER() OVER (\n               PARTITION BY p.intervention_stage ORDER BY o.oee ASC, o.shift_date\n           ) AS low_rank,\n           ROW_NUMBER() OVER (\n               PARTITION BY p.intervention_stage ORDER BY o.oee DESC, o.shift_date\n           ) AS high_rank\n    FROM oee_production_day AS o\n    JOIN program_initiative AS p ON p.initiative_id = o.initiative_id\n    LEFT JOIN daily_downtime AS d\n      ON d.initiative_id = o.initiative_id\n     AND d.event_date = o.shift_date\n)\nSELECT intervention_stage, 'Lowest OEE' AS performance_band,\n       shift_date, oee, event_count, ROUND(downtime_min, 1) AS downtime_min\nFROM ranked_days\nWHERE low_rank <= 3\nUNION ALL\nSELECT intervention_stage, 'Highest OEE',\n       shift_date, oee, event_count, ROUND(downtime_min, 1)\nFROM ranked_days\nWHERE high_rank <= 3\nORDER BY intervention_stage, performance_band, oee",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 98,
+                "end": 130,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "2156ae26-667a-4d92-b208-7dd3957671a6"
+                    ]
+                },
+                "currentHeight": 36,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 1296
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "ba1bbf11-22b2-4296-f341-7948990e22d6",
+                    "resultId": "2156ae26-667a-4d92-b208-7dd3957671a6",
+                    "rows": [
+                        {
+                            "0": "-> Sort: intervention_stage, performance_band, oee  (cost=1255.42..1255.42 rows=822) (actual time=1.817..1.818 rows=12 loops=1)\n    -> Table scan on <union temporary>  (cost=364.63..377.38 rows=822) (actual time=1.785..1.788 rows=12 loops=1)\n        -> Union all materialize  (cost=364.62..364.62 rows=822) (actual time=1.785..1.785 rows=12 loops=1)\n            -> Filter: (ranked_days.low_rank <= 3)  (cost=0.34..141.21 rows=411) (actual time=1.725..1.742 rows=6 loops=1)\n                -> Table scan on ranked_days  (cost=2.50..2.50 rows=0) (actual time=1.714..1.735 rows=105 loops=1)\n                    -> Materialize CTE ranked_days if needed  (cost=0.00..0.00 rows=0) (actual time=1.713..1.713 rows=105 loops=1)\n                        -> Window aggregate: row_number() OVER (PARTITION BY p.intervention_stage ORDER BY o.oee desc,o.shift_date )   (actual time=1.563..1.653 rows=105 loops=1)\n                            -> Sort: p.intervention_stage, o.oee DESC, o.shift_date  (actual time=1.561..1.575 rows=105 loops=1)\n                                -> Table scan on <temporary>  (cost=2.50..2.50 rows=0) (actual time=1.477..1.497 rows=105 loops=1)\n                                    -> Temporary table  (cost=0.00..0.00 rows=0) (actual time=1.476..1.476 rows=105 loops=1)\n                                        -> Window aggregate: row_number() OVER (PARTITION BY p.intervention_stage ORDER BY o.oee,o.shift_date )   (actual time=1.357..1.447 rows=105 loops=1)\n                                            -> Sort: p.intervention_stage, o.oee, o.shift_date  (actual time=1.354..1.368 rows=105 loops=1)\n                                                -> Stream results  (cost=12693.44 rows=123375) (actual time=1.002..1.258 rows=105 loops=1)\n                                                    -> Nested loop left join  (cost=12693.44 rows=123375) (actual time=0.997..1.195 rows=105 loops=1)\n                                                        -> Nested loop inner join  (cost=47.50 rows=105) (actual time=0.076..0.140 rows=105 loops=1)\n                                                            -> Table scan on o  (cost=10.75 rows=105) (actual time=0.060..0.080 rows=105 loops=1)\n                                                            -> Single-row index lookup on p using PRIMARY (initiative_id=o.initiative_id)  (cost=0.25 rows=1) (actual time=0.000..0.000 rows=1 loops=105)\n                                                        -> Index lookup on d using <auto_key0> (initiative_id=o.initiative_id, event_date=o.shift_date)  (actual time=0.010..0.010 rows=1 loops=105)\n                                                            -> Materialize CTE daily_downtime if needed  (cost=355.25..355.25 rows=1175) (actual time=0.915..0.915 rows=107 loops=1)\n                                                                -> Group aggregate: count(0), sum(downtime_event.stop_duration_min)  (cost=237.75 rows=1175) (actual time=0.114..0.802 rows=107 loops=1)\n                                                                    -> Covering index scan on downtime_event using ix_event_initiative_date_type_duration  (cost=120.25 rows=1175) (actual time=0.103..0.574 rows=1175 loops=1)\n            -> Filter: (ranked_days.high_rank <= 3)  (cost=0.34..141.21 rows=411) (actual time=0.001..0.029 rows=6 loops=1)\n                -> Table scan on ranked_days  (cost=2.50..2.50 rows=0) (actual time=0.001..0.023 rows=105 loops=1)\n                    -> Materialize CTE ranked_days if needed (query plan printed elsewhere)  (cost=0.00..0.00 rows=0) (never executed)\n"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "EXPLAIN",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 1 record retrieved in 4.18ms"
+                    },
+                    "totalRowCount": 1,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "EXPLAIN ANALYZE\nWITH daily_downtime AS (\n    SELECT initiative_id, event_date,\n           COUNT(*) AS event_count,\n           SUM(stop_duration_min) AS downtime_min\n    FROM downtime_event \n    GROUP BY initiative_id, event_date\n), ranked_days AS (\n    SELECT o.oee_id, p.intervention_stage, o.shift_date, o.oee,\n           COALESCE(d.event_count, 0) AS event_count,\n           COALESCE(d.downtime_min, 0) AS downtime_min,\n           ROW_NUMBER() OVER (\n               PARTITION BY p.intervention_stage ORDER BY o.oee ASC, o.shift_date\n           ) AS low_rank,\n           ROW_NUMBER() OVER (\n               PARTITION BY p.intervention_stage ORDER BY o.oee DESC, o.shift_date\n           ) AS high_rank\n    FROM oee_production_day AS o\n    JOIN program_initiative AS p ON p.initiative_id = o.initiative_id\n    LEFT JOIN daily_downtime AS d\n      ON d.initiative_id = o.initiative_id\n     AND d.event_date = o.shift_date\n)\nSELECT intervention_stage, 'Lowest OEE' AS performance_band,\n       shift_date, oee, event_count, ROUND(downtime_min, 1) AS downtime_min\nFROM ranked_days\nWHERE low_rank <= 3\nUNION ALL\nSELECT intervention_stage, 'Highest OEE',\n       shift_date, oee, event_count, ROUND(downtime_min, 1)\nFROM ranked_days\nWHERE high_rank <= 3\nORDER BY intervention_stage, performance_band, oee",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 131,
+                "end": 160,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "6c4ec607-ff18-410d-d1b7-18c4798e7ee7"
+                    ]
+                },
+                "currentHeight": 36,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 801
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "ba1bbf11-22b2-4296-f341-7948990e22d6",
+                    "resultId": "6c4ec607-ff18-410d-d1b7-18c4798e7ee7",
+                    "rows": [
+                        {
+                            "0": 1,
+                            "1": "PRIMARY",
+                            "2": "<derived2>",
+                            "3": null,
+                            "4": "ALL",
+                            "5": null,
+                            "6": null,
+                            "7": null,
+                            "8": null,
+                            "9": 6,
+                            "10": 100,
+                            "11": "Using filesort"
+                        },
+                        {
+                            "0": 1,
+                            "1": "PRIMARY",
+                            "2": "c",
+                            "3": null,
+                            "4": "eq_ref",
+                            "5": "PRIMARY",
+                            "6": "PRIMARY",
+                            "7": "4",
+                            "8": "t.stop_category_id",
+                            "9": 1,
+                            "10": 100,
+                            "11": null
+                        },
+                        {
+                            "0": 2,
+                            "1": "DERIVED",
+                            "2": "p",
+                            "3": null,
+                            "4": "index",
+                            "5": "PRIMARY",
+                            "6": "program_name",
+                            "7": "404",
+                            "8": null,
+                            "9": 2,
+                            "10": 50,
+                            "11": "Using where; Using index; Using temporary; Using filesort"
+                        },
+                        {
+                            "0": 2,
+                            "1": "DERIVED",
+                            "2": "e",
+                            "3": null,
+                            "4": "ref",
+                            "5": "ix_event_initiative_date_type_duration",
+                            "6": "ix_event_initiative_date_type_duration",
+                            "7": "4",
+                            "8": "heavy_clay_manufacturing_db.p.initiative_id",
+                            "9": 587,
+                            "10": 1.11,
+                            "11": "Using index condition"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "id",
+                            "field": "0",
+                            "dataType": {
+                                "type": 1,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 3,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "BOOL",
+                                    "BOOLEAN",
+                                    "INT1"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "select_type",
+                            "field": "1",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "table",
+                            "field": "2",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "partitions",
+                            "field": "3",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "type",
+                            "field": "4",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "possible_keys",
+                            "field": "5",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "key",
+                            "field": "6",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "key_len",
+                            "field": "7",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "ref",
+                            "field": "8",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "rows",
+                            "field": "9",
+                            "dataType": {
+                                "type": 4,
+                                "flags": [
+                                    "SIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 10,
+                                "parameterFormatType": "OneOrZero",
+                                "synonyms": [
+                                    "INTEGER",
+                                    "INT4"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "filtered",
+                            "field": "10",
+                            "dataType": {
+                                "type": 9,
+                                "flags": [
+                                    "UNSIGNED",
+                                    "ZEROFILL"
+                                ],
+                                "numericPrecision": 53,
+                                "numericScale": 30,
+                                "parameterFormatType": "TwoOrZero",
+                                "synonyms": [
+                                    "FLOAT8"
+                                ]
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        },
+                        {
+                            "title": "Extra",
+                            "field": "11",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 4 records retrieved in 41.728ms"
+                    },
+                    "totalRowCount": 4,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "EXPLAIN\nWITH top_events AS (\n    SELECT\n        e.downtime_id,\n        e.event_date,\n        e.product_code,\n        e.stop_location,\n        e.stop_category_id,\n        e.stop_duration_min\n    FROM downtime_event AS e\n    JOIN program_initiative AS p\n      ON p.initiative_id = e.initiative_id\n    WHERE p.intervention_stage = 'Post-Intervention'\n      AND e.event_date >= '2026-03-01'\n      AND e.event_date <  '2026-04-01'\n      AND e.stop_type = 'Unplanned'\n    ORDER BY e.stop_duration_min DESC, e.downtime_id\n    LIMIT 10\n)\nSELECT\n    t.event_date,\n    t.product_code,\n    t.stop_location,\n    c.stop_group,\n    c.stop_reason_code,\n    t.stop_duration_min\nFROM top_events AS t\nJOIN stop_category AS c\n  ON c.stop_category_id = t.stop_category_id\nORDER BY t.stop_duration_min DESC, t.downtime_id",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 161,
+                "end": 190,
+                "language": "mysql",
+                "result": {
+                    "type": "resultIds",
+                    "list": [
+                        "49e0de36-0e0b-4eec-b894-2d9651bb4400"
+                    ]
+                },
+                "currentHeight": 36,
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 809
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": [
+                {
+                    "tabId": "ba1bbf11-22b2-4296-f341-7948990e22d6",
+                    "resultId": "49e0de36-0e0b-4eec-b894-2d9651bb4400",
+                    "rows": [
+                        {
+                            "0": "-> Nested loop inner join  (cost=4.10 rows=0) (actual time=2.265..2.288 rows=10 loops=1)\n    -> Sort: t.stop_duration_min DESC, t.downtime_id  (cost=2.60..2.60 rows=0) (actual time=2.232..2.234 rows=10 loops=1)\n        -> Table scan on t  (cost=2.50..2.50 rows=0) (actual time=2.182..2.184 rows=10 loops=1)\n            -> Materialize CTE top_events  (cost=0.00..0.00 rows=0) (actual time=2.180..2.180 rows=10 loops=1)\n                -> Limit: 10 row(s)  (actual time=1.918..1.920 rows=10 loops=1)\n                    -> Sort: e.stop_duration_min DESC, e.downtime_id, limit input to 10 row(s) per chunk  (actual time=1.917..1.919 rows=10 loops=1)\n                        -> Stream results  (cost=5297.26 rows=588) (actual time=1.375..1.813 rows=225 loops=1)\n                            -> Nested loop inner join  (cost=5297.26 rows=588) (actual time=1.370..1.712 rows=225 loops=1)\n                                -> Filter: (p.intervention_stage = 'Post-Intervention')  (cost=0.45 rows=1) (actual time=0.668..0.670 rows=1 loops=1)\n                                    -> Covering index scan on p using program_name  (cost=0.45 rows=2) (actual time=0.086..0.087 rows=2 loops=1)\n                                -> Index lookup on e using ix_event_initiative_date_type_duration (initiative_id=p.initiative_id), with index condition: ((e.stop_type = 'Unplanned') and (e.event_date >= DATE'2026-03-01') and (e.event_date < DATE'2026-04-01'))  (cost=8.90 rows=588) (actual time=0.484..0.807 rows=225 loops=1)\n    -> Single-row index lookup on c using PRIMARY (stop_category_id=t.stop_category_id)  (cost=0.27 rows=1) (actual time=0.005..0.005 rows=1 loops=10)\n"
+                        }
+                    ],
+                    "columns": [
+                        {
+                            "title": "EXPLAIN",
+                            "field": "0",
+                            "dataType": {
+                                "type": 17,
+                                "characterMaximumLength": 65535,
+                                "flags": [
+                                    "BINARY",
+                                    "ASCII",
+                                    "UNICODE"
+                                ],
+                                "needsQuotes": true,
+                                "parameterFormatType": "OneOrZero"
+                            },
+                            "inPK": false,
+                            "nullable": false,
+                            "autoIncrement": false
+                        }
+                    ],
+                    "executionInfo": {
+                        "text": "OK, 1 record retrieved in 5.142ms"
+                    },
+                    "totalRowCount": 1,
+                    "hasMoreRows": false,
+                    "currentPage": 0,
+                    "index": 0,
+                    "sql": "EXPLAIN ANALYZE\nWITH top_events AS (\n    SELECT\n        e.downtime_id,\n        e.event_date,\n        e.product_code,\n        e.stop_location,\n        e.stop_category_id,\n        e.stop_duration_min\n    FROM downtime_event AS e\n    JOIN program_initiative AS p\n      ON p.initiative_id = e.initiative_id\n    WHERE p.intervention_stage = 'Post-Intervention'\n      AND e.event_date >= '2026-03-01'\n      AND e.event_date <  '2026-04-01'\n      AND e.stop_type = 'Unplanned'\n    ORDER BY e.stop_duration_min DESC, e.downtime_id\n    LIMIT 10\n)\nSELECT\n    t.event_date,\n    t.product_code,\n    t.stop_location,\n    c.stop_group,\n    c.stop_reason_code,\n    t.stop_duration_min\nFROM top_events AS t\nJOIN stop_category AS c\n  ON c.stop_category_id = t.stop_category_id\nORDER BY t.stop_duration_min DESC, t.downtime_id",
+                    "updatable": false
+                }
+            ]
+        },
+        {
+            "state": {
+                "start": 191,
+                "end": 191,
+                "language": "mysql",
+                "currentSet": 1,
+                "statements": [
+                    {
+                        "delimiter": ";",
+                        "span": {
+                            "start": 0,
+                            "length": 0
+                        },
+                        "contentStart": 0,
+                        "state": 0
+                    }
+                ]
+            },
+            "data": []
+        }
+    ]
+}
